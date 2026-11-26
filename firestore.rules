@@ -1,0 +1,470 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared security primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && isVerified() && request.auth.uid == userId;
+    }
+
+    function hasParentUser(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprints
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+        'uid',
+        'displayName',
+        'email',
+        'aiAnalysisEnabled',
+        'shareSleepWithAi',
+        'shareActivityWithAi',
+        'shareHabitsWithAi',
+        'shareVitalsWithAi',
+        'dailyStepGoal',
+        'dailySleepGoalHours',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'displayName',
+        'email',
+        'aiAnalysisEnabled',
+        'shareSleepWithAi',
+        'shareActivityWithAi',
+        'shareHabitsWithAi',
+        'shareVitalsWithAi',
+        'dailyStepGoal',
+        'dailySleepGoalHours',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string && data.uid == request.auth.uid && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+      && data.email is string && data.email.size() <= 160
+      && data.aiAnalysisEnabled is bool
+      && data.shareSleepWithAi is bool
+      && data.shareActivityWithAi is bool
+      && data.shareHabitsWithAi is bool
+      && data.shareVitalsWithAi is bool
+      && data.dailyStepGoal is number && data.dailyStepGoal >= 500 && data.dailyStepGoal <= 100000
+      && data.dailySleepGoalHours is number && data.dailySleepGoalHours >= 3 && data.dailySleepGoalHours <= 14
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidHealthEntry(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'date',
+        'steps',
+        'sleepHours',
+        'sleepQuality',
+        'heartRateBpm',
+        'activeMinutes',
+        'waterLiters',
+        'energyLevel',
+        'notes',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'date',
+        'steps',
+        'sleepHours',
+        'sleepQuality',
+        'heartRateBpm',
+        'activeMinutes',
+        'waterLiters',
+        'energyLevel',
+        'notes',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.steps is number && data.steps >= 0 && data.steps <= 150000
+      && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 24
+      && data.sleepQuality is number && data.sleepQuality >= 1 && data.sleepQuality <= 5
+      && data.heartRateBpm is number && data.heartRateBpm >= 30 && data.heartRateBpm <= 220
+      && data.activeMinutes is number && data.activeMinutes >= 0 && data.activeMinutes <= 1440
+      && data.waterLiters is number && data.waterLiters >= 0 && data.waterLiters <= 15
+      && data.energyLevel is number && data.energyLevel >= 1 && data.energyLevel <= 5
+      && data.notes is string && data.notes.size() <= 500
+      && data.source in ['manual', 'sample']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'title',
+        'category',
+        'targetDaysPerWeek',
+        'completedDates',
+        'isActive',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'title',
+        'category',
+        'targetDaysPerWeek',
+        'completedDates',
+        'isActive',
+        'source',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 80
+      && data.category in ['movement', 'sleep', 'nutrition', 'mindfulness', 'hydration']
+      && data.targetDaysPerWeek is number && data.targetDaysPerWeek >= 1 && data.targetDaysPerWeek <= 7
+      && data.completedDates is list && data.completedDates.size() <= 366
+      && (data.completedDates.size() == 0 || data.completedDates[0] is string)
+      && data.isActive is bool
+      && data.source in ['manual', 'sample']
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidAiInsight(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'summary',
+        'dataWindowLabel',
+        'patterns',
+        'nudges',
+        'dataSourcesUsed',
+        'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'summary',
+        'dataWindowLabel',
+        'patterns',
+        'nudges',
+        'dataSourcesUsed',
+        'createdAt'
+      ])
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 1200
+      && data.dataWindowLabel is string && data.dataWindowLabel.size() >= 1 && data.dataWindowLabel.size() <= 80
+      && data.patterns is list && data.patterns.size() <= 8
+      && (data.patterns.size() == 0 || data.patterns[0] is map)
+      && data.nudges is list && data.nudges.size() <= 6
+      && (data.nudges.size() == 0 || data.nudges[0] is map)
+      && data.dataSourcesUsed is list && data.dataSourcesUsed.size() <= 6
+      && (data.dataSourcesUsed.size() == 0 || data.dataSourcesUsed[0] is string)
+      && data.createdAt is timestamp;
+    }
+
+    function isValidEmergencyProfile(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'fullName',
+        'bloodType',
+        'allergies',
+        'conditions',
+        'medications',
+        'emergencyContactName',
+        'emergencyContactPhone',
+        'emergencyContactRelation',
+        'shareToken',
+        'qrEnabled',
+        'allowAllergies',
+        'allowConditions',
+        'allowMedications',
+        'allowBloodType',
+        'allowContact',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'fullName',
+        'bloodType',
+        'allergies',
+        'conditions',
+        'medications',
+        'emergencyContactName',
+        'emergencyContactPhone',
+        'emergencyContactRelation',
+        'shareToken',
+        'qrEnabled',
+        'allowAllergies',
+        'allowConditions',
+        'allowMedications',
+        'allowBloodType',
+        'allowContact',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+      && data.bloodType in ['Unknown', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']
+      && data.allergies is list && data.allergies.size() <= 25 && (data.allergies.size() == 0 || data.allergies[0] is string)
+      && data.conditions is list && data.conditions.size() <= 25 && (data.conditions.size() == 0 || data.conditions[0] is string)
+      && data.medications is list && data.medications.size() <= 25 && (data.medications.size() == 0 || data.medications[0] is string)
+      && data.emergencyContactName is string && data.emergencyContactName.size() <= 100
+      && data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 40
+      && data.emergencyContactRelation is string && data.emergencyContactRelation.size() <= 50
+      && data.shareToken is string && data.shareToken.size() <= 64
+      && data.qrEnabled is bool
+      && data.allowAllergies is bool
+      && data.allowConditions is bool
+      && data.allowMedications is bool
+      && data.allowBloodType is bool
+      && data.allowContact is bool
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidEmergencyPass(data) {
+      return data.keys().hasAll([
+        'ownerId',
+        'isActive',
+        'fullName',
+        'bloodType',
+        'allergies',
+        'conditions',
+        'medications',
+        'emergencyContactName',
+        'emergencyContactPhone',
+        'emergencyContactRelation',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId',
+        'isActive',
+        'fullName',
+        'bloodType',
+        'allergies',
+        'conditions',
+        'medications',
+        'emergencyContactName',
+        'emergencyContactPhone',
+        'emergencyContactRelation',
+        'updatedAt'
+      ])
+      && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+      && data.isActive is bool
+      && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 100
+      && data.bloodType is string && data.bloodType.size() <= 20
+      && data.allergies is list && data.allergies.size() <= 25 && (data.allergies.size() == 0 || data.allergies[0] is string)
+      && data.conditions is list && data.conditions.size() <= 25 && (data.conditions.size() == 0 || data.conditions[0] is string)
+      && data.medications is list && data.medications.size() <= 25 && (data.medications.size() == 0 || data.medications[0] is string)
+      && data.emergencyContactName is string && data.emergencyContactName.size() <= 100
+      && data.emergencyContactPhone is string && data.emergencyContactPhone.size() <= 40
+      && data.emergencyContactRelation is string && data.emergencyContactRelation.size() <= 50
+      && data.updatedAt is timestamp;
+    }
+
+    // User profile & privacy preferences
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'email',
+          'aiAnalysisEnabled',
+          'shareSleepWithAi',
+          'shareActivityWithAi',
+          'shareHabitsWithAi',
+          'shareVitalsWithAi',
+          'dailyStepGoal',
+          'dailySleepGoalHours',
+          'updatedAt'
+        ]);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      // Daily health & lifestyle entries
+      match /healthEntries/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidHealthEntry(incoming())
+          && hasParentUser(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(entryId)
+          && isValidHealthEntry(incoming())
+          && hasParentUser(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date',
+            'steps',
+            'sleepHours',
+            'sleepQuality',
+            'heartRateBpm',
+            'activeMinutes',
+            'waterLiters',
+            'energyLevel',
+            'notes',
+            'source',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(entryId) && hasParentUser(userId);
+      }
+
+      // Personal habits
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(habitId)
+          && isValidHabit(incoming())
+          && hasParentUser(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && isValidId(habitId)
+          && isValidHabit(incoming())
+          && hasParentUser(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'category',
+            'targetDaysPerWeek',
+            'completedDates',
+            'isActive',
+            'source',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(habitId) && hasParentUser(userId);
+      }
+
+      // AI Health & Lifestyle Intelligence snapshots
+      match /aiInsights/{insightId} {
+        allow get: if isOwner(userId) && isValidId(insightId) && hasParentUser(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId)
+          && isValidId(insightId)
+          && isValidAiInsight(incoming())
+          && hasParentUser(userId)
+          && incoming().createdAt == request.time;
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(insightId) && hasParentUser(userId);
+      }
+
+      // Private emergency medical identity
+      match /emergencyProfile/{docId} {
+        allow get: if isOwner(userId) && docId == 'identity' && hasParentUser(userId);
+        allow list: if false;
+        allow create: if isOwner(userId)
+          && docId == 'identity'
+          && isValidEmergencyProfile(incoming())
+          && hasParentUser(userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isOwner(userId)
+          && docId == 'identity'
+          && isValidEmergencyProfile(incoming())
+          && hasParentUser(userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'fullName',
+            'bloodType',
+            'allergies',
+            'conditions',
+            'medications',
+            'emergencyContactName',
+            'emergencyContactPhone',
+            'emergencyContactRelation',
+            'shareToken',
+            'qrEnabled',
+            'allowAllergies',
+            'allowConditions',
+            'allowMedications',
+            'allowBloodType',
+            'allowContact',
+            'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && docId == 'identity' && hasParentUser(userId);
+      }
+    }
+
+    // Revocable tokenized emergency passes (QR access)
+    match /emergencyPasses/{shareToken} {
+      allow get: if isValidId(shareToken) && existing().isActive == true;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(shareToken)
+        && isValidEmergencyPass(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isVerified()
+        && isValidId(shareToken)
+        && isValidEmergencyPass(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isActive',
+          'fullName',
+          'bloodType',
+          'allergies',
+          'conditions',
+          'medications',
+          'emergencyContactName',
+          'emergencyContactPhone',
+          'emergencyContactRelation',
+          'updatedAt'
+        ]);
+      allow delete: if isSignedIn()
+        && isVerified()
+        && isValidId(shareToken)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

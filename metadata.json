@@ -1,0 +1,6 @@
+{
+  "name": "LIFEKEY AI",
+  "description": "Your Data. Your Health. Your Intelligence. A personal intelligence platform unifying health, lifestyle, and habit data with Gemini AI insights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

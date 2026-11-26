@@ -1,0 +1,222 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User account preferences, personal goals, and AI data-sharing permissions.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "email": { "type": "string", "maxLength": 160 },
+        "aiAnalysisEnabled": { "type": "boolean" },
+        "shareSleepWithAi": { "type": "boolean" },
+        "shareActivityWithAi": { "type": "boolean" },
+        "shareHabitsWithAi": { "type": "boolean" },
+        "shareVitalsWithAi": { "type": "boolean" },
+        "dailyStepGoal": { "type": "number" },
+        "dailySleepGoalHours": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "aiAnalysisEnabled",
+        "shareSleepWithAi",
+        "shareActivityWithAi",
+        "shareHabitsWithAi",
+        "shareVitalsWithAi",
+        "dailyStepGoal",
+        "dailySleepGoalHours",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "HealthEntry": {
+      "title": "HealthEntry",
+      "description": "A single day personal health, activity, sleep, and wellness check-in record.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "steps": { "type": "number" },
+        "sleepHours": { "type": "number" },
+        "sleepQuality": { "type": "number" },
+        "heartRateBpm": { "type": "number" },
+        "activeMinutes": { "type": "number" },
+        "waterLiters": { "type": "number" },
+        "energyLevel": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 500 },
+        "source": { "type": "string", "enum": ["manual", "sample"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "date",
+        "steps",
+        "sleepHours",
+        "sleepQuality",
+        "heartRateBpm",
+        "activeMinutes",
+        "waterLiters",
+        "energyLevel",
+        "notes",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Habit": {
+      "title": "Habit",
+      "description": "A user-defined daily or weekly wellness habit and its completion dates.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "category": { "type": "string", "enum": ["movement", "sleep", "nutrition", "mindfulness", "hydration"] },
+        "targetDaysPerWeek": { "type": "number" },
+        "completedDates": { "type": "array" },
+        "isActive": { "type": "boolean" },
+        "source": { "type": "string", "enum": ["manual", "sample"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "category",
+        "targetDaysPerWeek",
+        "completedDates",
+        "isActive",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiInsightSnapshot": {
+      "title": "AiInsightSnapshot",
+      "description": "Gemini AI-generated pattern synthesis, plain-language insights, and smart nudges grounded in user data.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "dataWindowLabel": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "patterns": { "type": "array" },
+        "nudges": { "type": "array" },
+        "dataSourcesUsed": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "summary",
+        "dataWindowLabel",
+        "patterns",
+        "nudges",
+        "dataSourcesUsed",
+        "createdAt"
+      ]
+    },
+    "EmergencyProfile": {
+      "title": "EmergencyProfile",
+      "description": "Private emergency medical identity and granular QR sharing permissions.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "bloodType": { "type": "string", "enum": ["Unknown", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] },
+        "allergies": { "type": "array" },
+        "conditions": { "type": "array" },
+        "medications": { "type": "array" },
+        "emergencyContactName": { "type": "string", "maxLength": 100 },
+        "emergencyContactPhone": { "type": "string", "maxLength": 40 },
+        "emergencyContactRelation": { "type": "string", "maxLength": 50 },
+        "shareToken": { "type": "string", "maxLength": 64 },
+        "qrEnabled": { "type": "boolean" },
+        "allowAllergies": { "type": "boolean" },
+        "allowConditions": { "type": "boolean" },
+        "allowMedications": { "type": "boolean" },
+        "allowBloodType": { "type": "boolean" },
+        "allowContact": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "fullName",
+        "bloodType",
+        "allergies",
+        "conditions",
+        "medications",
+        "emergencyContactName",
+        "emergencyContactPhone",
+        "emergencyContactRelation",
+        "shareToken",
+        "qrEnabled",
+        "allowAllergies",
+        "allowConditions",
+        "allowMedications",
+        "allowBloodType",
+        "allowContact",
+        "updatedAt"
+      ]
+    },
+    "EmergencyPass": {
+      "title": "EmergencyPass",
+      "description": "Tokenized emergency pass containing only fields explicitly authorized by the user for QR access.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isActive": { "type": "boolean" },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "bloodType": { "type": "string", "maxLength": 20 },
+        "allergies": { "type": "array" },
+        "conditions": { "type": "array" },
+        "medications": { "type": "array" },
+        "emergencyContactName": { "type": "string", "maxLength": 100 },
+        "emergencyContactPhone": { "type": "string", "maxLength": 40 },
+        "emergencyContactRelation": { "type": "string", "maxLength": 50 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId",
+        "isActive",
+        "fullName",
+        "bloodType",
+        "allergies",
+        "conditions",
+        "medications",
+        "emergencyContactName",
+        "emergencyContactPhone",
+        "emergencyContactRelation",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, daily targets, and privacy/AI data-sharing toggles."
+    },
+    "/users/{userId}/healthEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/HealthEntry" },
+      "description": "Daily health, activity, sleep, and wellness logs belonging to the user."
+    },
+    "/users/{userId}/habits/{habitId}": {
+      "schema": { "$ref": "#/entities/Habit" },
+      "description": "User-created wellness habits and completion tracking."
+    },
+    "/users/{userId}/aiInsights/{insightId}": {
+      "schema": { "$ref": "#/entities/AiInsightSnapshot" },
+      "description": "Gemini AI analysis snapshots and data-driven smart nudges."
+    },
+    "/users/{userId}/emergencyProfile/{docId}": {
+      "schema": { "$ref": "#/entities/EmergencyProfile" },
+      "description": "Private emergency medical identity and QR consent settings."
+    },
+    "/emergencyPasses/{shareToken}": {
+      "schema": { "$ref": "#/entities/EmergencyPass" },
+      "description": "Authorized, revocable QR emergency card holding only user-permitted fields."
+    }
+  }
+}
